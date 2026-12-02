@@ -1,0 +1,41 @@
+# ===== Java / Maven =====
+target/
+*.class
+*.jar
+*.war
+.mvn/
+mvnw
+mvnw.cmd
+
+# ===== Node / Vite =====
+node_modules/
+dist/
+dist-ssr/
+.vite/
+
+# ===== IDE =====
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# ===== 运行环境 & 密钥 =====
+.env
+.env.*
+*.local
+application-local.yml
+application-prod.yml
+
+# ===== 用户上传内容（运行时生成，不入库） =====
+uploads/**
+!uploads/.gitkeep
+backend/uploads/**
+!backend/uploads/.gitkeep
+
+# ===== 日志 & 系统 =====
+*.log
+logs/
+.DS_Store
+Thumbs.db

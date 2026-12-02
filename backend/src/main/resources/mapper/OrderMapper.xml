@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.crowdfunding.mapper.OrderMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.example.crowdfunding.entity.Order">
+        <id property="id" column="id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="userId" column="user_id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="projectTitle" column="project_title"/>
+        <result property="unitPrice" column="unit_price"/>
+        <result property="quantity" column="quantity"/>
+        <result property="totalAmount" column="total_amount"/>
+        <result property="status" column="status"/>
+        <result property="paymentMethod" column="payment_method"/>
+        <result property="paymentTime" column="payment_time"/>
+        <result property="refundReason" column="refund_reason"/>
+        <result property="refundTime" column="refund_time"/>
+        <result property="userName" column="user_name"/>
+        <result property="userPhone" column="user_phone"/>
+        <result property="userAddress" column="user_address"/>
+        <result property="logisticsNo" column="logistics_no"/>
+        <result property="logisticsStatus" column="logistics_status"/>
+        <result property="logisticsCompany" column="logistics_company"/>
+        <result property="shipTime" column="ship_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>    
+    <!-- 插入订单 -->
+    <insert id="insert" parameterType="com.example.crowdfunding.entity.Order"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO crowdfunding_order (
+            order_no, user_id, project_id, project_title, unit_price, quantity, 
+            total_amount, status, payment_method, payment_time,
+            user_name, user_phone, user_address
+        ) VALUES (
+            #{orderNo}, #{userId}, #{projectId}, #{projectTitle}, #{unitPrice}, #{quantity},
+            #{totalAmount}, #{status}, #{paymentMethod}, #{paymentTime},
+            #{userName}, #{userPhone}, #{userAddress}
+        )
+    </insert>
+    
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM crowdfunding_order WHERE id = #{id}
+    </select>
+    
+    <!-- 根据订单号查询 -->
+    <select id="selectByOrderNo" resultMap="BaseResultMap">
+        SELECT * FROM crowdfunding_order WHERE order_no = #{orderNo}
+    </select>
+    
+    <!-- 分页查询我的订单 -->
+    <select id="selectMyOrders" resultMap="BaseResultMap">
+        SELECT * FROM crowdfunding_order
+        WHERE user_id = #{userId}
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <!-- 统计我的订单数量 -->
+    <select id="countMyOrders" resultType="long">
+        SELECT COUNT(*) FROM crowdfunding_order
+        WHERE user_id = #{userId}
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+    </select>
+    
+    <!-- 查询项目的所有订单 -->
+    <select id="selectByProject" resultMap="BaseResultMap">
+        SELECT * FROM crowdfunding_order
+        WHERE project_id = #{projectId}
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <!-- 统计项目的订单数量 -->
+    <select id="countByProject" resultType="long">
+        SELECT COUNT(*) FROM crowdfunding_order
+        WHERE project_id = #{projectId}
+    </select>
+    
+    <!-- 更新订单状态 -->
+    <update id="updateStatus">
+        UPDATE crowdfunding_order
+        SET status = #{status}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 更新为退款中 -->
+    <update id="updateToRefunding">
+        UPDATE crowdfunding_order
+        SET status = 'refunding',
+            refund_reason = #{refundReason},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 更新为已退款 -->
+    <update id="updateToRefunded">
+        UPDATE crowdfunding_order
+        SET status = 'refunded',
+            refund_time = NOW(),
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 根据ID更新订单 -->
+    <update id="updateById">
+        UPDATE crowdfunding_order
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="refundReason != null">refund_reason = #{refundReason},</if>
+            <if test="refundTime != null">refund_time = #{refundTime},</if>
+            <if test="logisticsNo != null">logistics_no = #{logisticsNo},</if>
+            <if test="logisticsStatus != null">logistics_status = #{logisticsStatus},</if>
+            <if test="logisticsCompany != null">logistics_company = #{logisticsCompany},</if>
+            <if test="shipTime != null">ship_time = #{shipTime},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 更新订单物流信息 -->
+    <update id="updateLogistics">
+        UPDATE crowdfunding_order
+        SET logistics_no = #{logisticsNo},
+            logistics_company = #{logisticsCompany},
+            logistics_status = 'shipped',
+            ship_time = NOW(),
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 查询项目的所有已支付订单（用于检查发货状态） -->
+    <select id="selectPaidOrdersByProject" resultMap="BaseResultMap">
+        SELECT * FROM crowdfunding_order
+        WHERE project_id = #{projectId}
+        AND (status = 'paid' OR status = 'shipping' OR status = 'completed')
+        ORDER BY create_time DESC
+    </select>
+    
+</mapper>
+

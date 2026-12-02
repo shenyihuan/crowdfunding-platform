@@ -1,0 +1,5 @@
+-- 添加用户头像字段
+ALTER TABLE user ADD COLUMN avatar VARCHAR(255) DEFAULT NULL COMMENT '用户头像URL';
+
+
+

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.crowdfunding.mapper.ProgressMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.example.crowdfunding.entity.Progress">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="stage" column="stage"/>
+        <result property="description" column="description"/>
+        <result property="imageUrls" column="image_urls"/>
+        <result property="logisticsNo" column="logistics_no"/>
+        <result property="estimatedTime" column="estimated_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+    
+    <!-- 插入进度记录 -->
+    <insert id="insert" parameterType="com.example.crowdfunding.entity.Progress"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO progress (
+            project_id, stage, description, image_urls, logistics_no, estimated_time
+        ) VALUES (
+            #{projectId}, #{stage}, #{description}, #{imageUrls}, #{logisticsNo}, #{estimatedTime}
+        )
+    </insert>
+    
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM progress WHERE id = #{id}
+    </select>
+    
+    <!-- 根据项目ID查询所有进度 -->
+    <select id="selectByProjectId" resultMap="BaseResultMap">
+        SELECT * FROM progress 
+        WHERE project_id = #{projectId}
+        ORDER BY create_time ASC
+    </select>
+    
+    <!-- 根据项目ID和阶段查询 -->
+    <select id="selectByProjectIdAndStage" resultMap="BaseResultMap">
+        SELECT * FROM progress 
+        WHERE project_id = #{projectId} AND stage = #{stage}
+        ORDER BY create_time DESC
+        LIMIT 1
+    </select>
+    
+    <!-- 更新进度记录 -->
+    <update id="updateById">
+        UPDATE progress
+        SET description = #{description},
+            image_urls = #{imageUrls},
+            logistics_no = #{logisticsNo},
+            estimated_time = #{estimatedTime},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 删除进度记录 -->
+    <delete id="deleteById">
+        DELETE FROM progress WHERE id = #{id}
+    </delete>
+    
+</mapper>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.crowdfunding.mapper.SupporterMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="SupporterResultMap" type="com.example.crowdfunding.entity.Supporter">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="quantity" column="quantity"/>
+        <result property="amount" column="amount"/>
+        <result property="paymentStatus" column="payment_status"/>
+        <result property="supportTime" column="support_time"/>
+    </resultMap>
+
+    <!-- 插入支持记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO supporter (
+            user_id, project_id, quantity, amount, payment_status, support_time
+        ) VALUES (
+            #{userId}, #{projectId}, #{quantity}, #{amount}, #{paymentStatus}, #{supportTime}
+        )
+    </insert>
+
+    <!-- 根据ID查询支持记录 -->
+    <select id="selectById" resultMap="SupporterResultMap">
+        SELECT * FROM supporter WHERE id = #{id}
+    </select>
+
+    <!-- 查询用户是否已支持某项目 -->
+    <select id="selectByUserAndProject" resultMap="SupporterResultMap">
+        SELECT * FROM supporter 
+        WHERE user_id = #{userId} AND project_id = #{projectId}
+        LIMIT 1
+    </select>
+
+    <!-- 分页查询我的支持列表（关联项目信息） -->
+    <select id="selectMySupports" resultType="map">
+        SELECT 
+            s.id,
+            s.user_id AS userId,
+            s.project_id AS projectId,
+            s.quantity,
+            s.amount,
+            s.payment_status AS paymentStatus,
+            s.support_time AS supportTime,
+            p.title AS projectTitle,
+            p.design_img AS designImg,
+            p.unit_price AS unitPrice,
+            p.status AS projectStatus
+        FROM supporter s
+        LEFT JOIN project p ON s.project_id = p.id
+        WHERE s.user_id = #{userId} AND s.payment_status = 'paid'
+        <if test="projectStatus != null and projectStatus != ''">
+            AND p.status IN (
+                <choose>
+                    <when test="projectStatus == 'success'">
+                        'success', 'producing', 'shipped'
+                    </when>
+                    <otherwise>
+                        #{projectStatus}
+                    </otherwise>
+                </choose>
+            )
+        </if>
+        ORDER BY s.support_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 统计我的支持数量 -->
+    <select id="countMySupports" resultType="long">
+        SELECT COUNT(*) FROM supporter s
+        LEFT JOIN project p ON s.project_id = p.id
+        WHERE s.user_id = #{userId} AND s.payment_status = 'paid'
+        <if test="projectStatus != null and projectStatus != ''">
+            AND p.status IN (
+                <choose>
+                    <when test="projectStatus == 'success'">
+                        'success', 'producing', 'shipped'
+                    </when>
+                    <otherwise>
+                        #{projectStatus}
+                    </otherwise>
+                </choose>
+            )
+        </if>
+    </select>
+
+    <!-- 查询项目的支持者列表 -->
+    <select id="selectByProject" resultMap="SupporterResultMap">
+        SELECT * FROM supporter
+        WHERE project_id = #{projectId}
+        ORDER BY support_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 统计项目的支持者数量 -->
+    <select id="countByProject" resultType="long">
+        SELECT COUNT(*) FROM supporter
+        WHERE project_id = #{projectId} AND payment_status = 'paid'
+    </select>
+
+    <!-- 统计项目的已筹金额 -->
+    <select id="sumAmountByProject" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0) FROM supporter
+        WHERE project_id = #{projectId} AND payment_status = 'paid'
+    </select>
+
+    <!-- 更新支付状态 -->
+    <update id="updatePaymentStatus">
+        UPDATE supporter
+        SET payment_status = #{paymentStatus}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据项目ID查询所有支持记录 -->
+    <select id="selectAllByProject" resultMap="SupporterResultMap">
+        SELECT * FROM supporter
+        WHERE project_id = #{projectId}
+    </select>
+
+    <!-- 统计总支持人次 -->
+    <select id="countTotalSupports" resultType="long">
+        SELECT COUNT(*) FROM supporter
+    </select>
+
+    <!-- 统计平台总交易额 -->
+    <select id="sumTotalAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0) FROM supporter
+        WHERE payment_status = 'paid'
+    </select>
+
+    <!-- 统计用户支持的不同项目数 -->
+    <select id="countDistinctProjectsByUser" resultType="long">
+        SELECT COUNT(DISTINCT project_id) FROM supporter
+        WHERE user_id = #{userId} AND payment_status = 'paid'
+    </select>
+
+    <!-- 统计用户累计支持金额 -->
+    <select id="sumAmountByUser" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0) FROM supporter
+        WHERE user_id = #{userId} AND payment_status = 'paid'
+    </select>
+    
+    <!-- 查询项目的所有支持者用户ID（去重） -->
+    <select id="selectDistinctUserIdsByProject" resultType="java.lang.Long">
+        SELECT DISTINCT user_id FROM supporter
+        WHERE project_id = #{projectId} AND payment_status = 'paid'
+    </select>
+    
+    <!-- 根据订单ID删除对应的支持记录 -->
+    <delete id="deleteByOrderId">
+        DELETE FROM supporter
+        WHERE user_id = (SELECT user_id FROM crowdfunding_order WHERE id = #{orderId})
+        AND project_id = (SELECT project_id FROM crowdfunding_order WHERE id = #{orderId})
+        ORDER BY id DESC
+        LIMIT 1
+    </delete>
+    
+    <!-- 统计今日支持人次 -->
+    <select id="countTodaySupports" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM supporter
+        WHERE DATE(support_time) = CURDATE()
+        AND payment_status = 'paid'
+    </select>
+
+</mapper>
+

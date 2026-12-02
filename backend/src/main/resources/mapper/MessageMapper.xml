@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.crowdfunding.mapper.MessageMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="MessageResultMap" type="com.example.crowdfunding.entity.Message">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="type" column="type"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="projectId" column="project_id"/>
+        <result property="isRead" column="is_read"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <!-- 插入消息 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO message (
+            user_id, type, title, content, project_id, is_read, create_time
+        ) VALUES (
+            #{userId}, #{type}, #{title}, #{content}, #{projectId}, #{isRead}, #{createTime}
+        )
+    </insert>
+
+    <!-- 根据ID查询消息 -->
+    <select id="selectById" resultMap="MessageResultMap">
+        SELECT * FROM message WHERE id = #{id}
+    </select>
+
+    <!-- 分页查询用户消息列表 -->
+    <select id="selectByUser" resultMap="MessageResultMap">
+        SELECT * FROM message
+        WHERE user_id = #{userId}
+        <if test="type != null and type != ''">
+            AND type = #{type}
+        </if>
+        <if test="isRead != null">
+            AND is_read = #{isRead}
+        </if>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 统计用户消息总数 -->
+    <select id="countByUser" resultType="long">
+        SELECT COUNT(*) FROM message
+        WHERE user_id = #{userId}
+        <if test="type != null and type != ''">
+            AND type = #{type}
+        </if>
+        <if test="isRead != null">
+            AND is_read = #{isRead}
+        </if>
+    </select>
+
+    <!-- 统计未读消息数量 -->
+    <select id="countUnreadByUser" resultType="long">
+        SELECT COUNT(*) FROM message
+        WHERE user_id = #{userId} AND is_read = 0
+    </select>
+
+    <!-- 标记消息为已读 -->
+    <update id="markAsRead">
+        UPDATE message
+        SET is_read = 1
+        WHERE id = #{id}
+    </update>
+
+    <!-- 批量标记为已读 -->
+    <update id="markAllAsRead">
+        UPDATE message
+        SET is_read = 1
+        WHERE user_id = #{userId} AND is_read = 0
+    </update>
+
+    <!-- 删除消息 -->
+    <delete id="deleteById">
+        DELETE FROM message WHERE id = #{id}
+    </delete>
+
+</mapper>
+

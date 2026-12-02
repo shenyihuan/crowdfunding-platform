@@ -1,0 +1,77 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: crowdfunding
+  
+  # 文件上传配置（Spring Boot）
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 10MB
+  
+  # 数据源配置
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    druid:
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      url: jdbc:mysql://localhost:3306/crowdfunding_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+      username: ${DB_USERNAME:root}
+      password: ${DB_PASSWORD:your_password_here}
+      # 初始连接数
+      initial-size: 5
+      # 最小空闲连接数
+      min-idle: 5
+      # 最大活跃连接数
+      max-active: 20
+      # 获取连接超时时间
+      max-wait: 60000
+      # 检测连接是否有效的SQL
+      validation-query: SELECT 1
+      # 是否开启连接有效性检测
+      test-while-idle: true
+      # 是否在获取连接时检测有效性
+      test-on-borrow: false
+      # 是否在归还连接时检测有效性
+      test-on-return: false
+
+# MyBatis配置
+mybatis:
+  # Mapper XML文件路径
+  mapper-locations: classpath:mapper/*.xml
+  # 实体类别名包路径
+  type-aliases-package: com.example.crowdfunding.entity
+  configuration:
+    # 开启驼峰命名转换
+    map-underscore-to-camel-case: true
+    # 打印SQL日志
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# JWT配置
+jwt:
+  # 密钥：生产环境务必通过环境变量覆盖
+  secret: ${JWT_SECRET:change-this-secret-in-production}
+  # Token过期时间（7天，单位：秒）
+  expiration: 604800
+
+# 文件上传配置
+file:
+  upload:
+    # 上传路径（相对路径，会在项目根目录创建）
+    path: uploads/
+  # 最大文件大小（5MB）
+  max-size: 5242880
+  # 允许的文件类型
+  allowed-types: jpg,jpeg,png,gif
+
+# 日志配置
+logging:
+  level:
+    com.example.crowdfunding: debug
+    com.example.crowdfunding.mapper: debug
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{50} - %msg%n"

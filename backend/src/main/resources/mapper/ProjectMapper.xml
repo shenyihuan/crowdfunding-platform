@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.crowdfunding.mapper.ProjectMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="ProjectResultMap" type="com.example.crowdfunding.entity.Project">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="description" column="description"/>
+        <result property="designImg" column="design_img"/>
+        <result property="unitPrice" column="unit_price"/>
+        <result property="targetAmount" column="target_amount"/>
+        <result property="currentAmount" column="current_amount"/>
+        <result property="minSupporters" column="min_supporters"/>
+        <result property="currentSupporters" column="current_supporters"/>
+        <result property="status" column="status"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="creatorId" column="creator_id"/>
+        <result property="department" column="department"/>
+        <result property="grade" column="grade"/>
+        <result property="auditReason" column="audit_reason"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <!-- 插入项目 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO project (
+            title, description, design_img, unit_price, target_amount, 
+            current_amount, min_supporters, current_supporters, status,
+            start_time, end_time, creator_id, department, grade,
+            create_time, update_time
+        ) VALUES (
+            #{title}, #{description}, #{designImg}, #{unitPrice}, #{targetAmount},
+            #{currentAmount}, #{minSupporters}, #{currentSupporters}, #{status},
+            #{startTime}, #{endTime}, #{creatorId}, #{department}, #{grade},
+            #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <!-- 根据ID查询项目 -->
+    <select id="selectById" resultMap="ProjectResultMap">
+        SELECT * FROM project WHERE id = #{id}
+    </select>
+
+    <!-- 更新项目 -->
+    <update id="updateById">
+        UPDATE project
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="designImg != null">design_img = #{designImg},</if>
+            <if test="unitPrice != null">unit_price = #{unitPrice},</if>
+            <if test="targetAmount != null">target_amount = #{targetAmount},</if>
+            <if test="currentAmount != null">current_amount = #{currentAmount},</if>
+            <if test="minSupporters != null">min_supporters = #{minSupporters},</if>
+            <if test="currentSupporters != null">current_supporters = #{currentSupporters},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="auditReason != null">audit_reason = #{auditReason},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除项目 -->
+    <delete id="deleteById">
+        DELETE FROM project WHERE id = #{id}
+    </delete>
+
+    <!-- 分页查询项目列表 -->
+    <select id="selectByPage" resultMap="ProjectResultMap">
+        SELECT * FROM project
+        <where>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="department != null and department != ''">
+                AND department = #{department}
+            </if>
+            <if test="grade != null and grade != ''">
+                AND grade = #{grade}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (title LIKE CONCAT('%', #{keyword}, '%') 
+                     OR description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="creatorId != null">
+                AND creator_id = #{creatorId}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 统计项目总数 -->
+    <select id="countProjects" resultType="long">
+        SELECT COUNT(*) FROM project
+        <where>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="department != null and department != ''">
+                AND department = #{department}
+            </if>
+            <if test="grade != null and grade != ''">
+                AND grade = #{grade}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (title LIKE CONCAT('%', #{keyword}, '%') 
+                     OR description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="creatorId != null">
+                AND creator_id = #{creatorId}
+            </if>
+        </where>
+    </select>
+
+    <!-- 查询待审核项目列表 -->
+    <select id="selectPendingProjects" resultMap="ProjectResultMap">
+        SELECT * FROM project
+        WHERE status = 'pending'
+        ORDER BY create_time ASC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 统计待审核项目数量 -->
+    <select id="countPendingProjects" resultType="long">
+        SELECT COUNT(*) FROM project WHERE status = 'pending'
+    </select>
+
+    <!-- 查询众筹中的项目列表 -->
+    <select id="selectCrowdfundingProjects" resultMap="ProjectResultMap">
+        SELECT * FROM project
+        WHERE status = 'crowdfunding'
+    </select>
+
+    <!-- 批量更新项目状态 -->
+    <update id="batchUpdateStatus">
+        UPDATE project
+        SET status = #{status}, update_time = NOW()
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <!-- 统计总项目数 -->
+    <select id="countTotalProjects" resultType="long">
+        SELECT COUNT(*) FROM project
+    </select>
+
+    <!-- 统计各状态项目数 -->
+    <select id="countProjectsByStatus" resultType="long">
+        SELECT COUNT(*) FROM project WHERE status = #{status}
+    </select>
+
+    <!-- 统计今日新增项目数 -->
+    <select id="countTodayProjects" resultType="long">
+        SELECT COUNT(*) FROM project
+        WHERE DATE(create_time) = CURDATE()
+    </select>
+
+    <!-- 查询热门项目排行 -->
+    <select id="selectHotProjects" resultMap="ProjectResultMap">
+        SELECT * FROM project
+        WHERE status IN ('crowdfunding', 'success')
+        ORDER BY current_supporters DESC, current_amount DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 统计用户发起的项目数 -->
+    <select id="countByCreator" resultType="long">
+        SELECT COUNT(*) FROM project
+        WHERE creator_id = #{creatorId}
+    </select>
+
+</mapper>
+
